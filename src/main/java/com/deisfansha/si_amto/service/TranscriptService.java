@@ -1,16 +1,15 @@
 package com.deisfansha.si_amto.service;
 
 import com.deisfansha.si_amto.ApiResponse;
+import com.deisfansha.si_amto.MessageContains;
 import com.deisfansha.si_amto.dtoRequest.TranscriptRequest;
+import com.deisfansha.si_amto.dtoRequest.UpdateTranscript;
 import com.deisfansha.si_amto.dtoResponse.PrintTranscript;
+import com.deisfansha.si_amto.dtoResponse.StudentResponse;
+import com.deisfansha.si_amto.dtoResponse.TranscriptResponse;
 import com.deisfansha.si_amto.dtoResponse.TranscriptScorePDF;
-import com.deisfansha.si_amto.model.Major;
-import com.deisfansha.si_amto.model.Student;
-import com.deisfansha.si_amto.model.Transcript;
-import com.deisfansha.si_amto.model.TranscriptDetail;
-import com.deisfansha.si_amto.repository.StudentRepository;
-import com.deisfansha.si_amto.repository.TranscriptDetRepository;
-import com.deisfansha.si_amto.repository.TranscriptRepository;
+import com.deisfansha.si_amto.model.*;
+import com.deisfansha.si_amto.repository.*;
 import jakarta.transaction.Transactional;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -20,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 
 import java.io.ByteArrayInputStream;
@@ -27,7 +27,9 @@ import java.io.ByteArrayOutputStream;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class TranscriptService {
@@ -37,6 +39,10 @@ public class TranscriptService {
     private StudentRepository studentRepo;
     @Autowired
     private TranscriptDetRepository transcriptDetRepo;
+    @Autowired
+    private CurriculumDetRepository curriDetRepo;
+    @Autowired
+    private SubjectRepository subjectRepo;
     @Value("${libreoffice.path}")
     private String libreOfficePath;
 
@@ -67,6 +73,27 @@ public class TranscriptService {
 
         transcriptRepo.save(transcript);
         return new ApiResponse<>("Add Header Transcript Success", transcript.getId(), true);
+    }
+
+    public ApiResponse updateHeader(Long transcriptId, UpdateTranscript ut){
+        return transcriptRepo.findById(transcriptId).map(existingTranscript -> {
+            // Update field yang ingin diubah
+            existingTranscript.setTranscriptNumber(ut.getCode());
+            existingTranscript.setGpa(ut.getIpk());
+            existingTranscript.setGradu_date(ut.getGraduDate());
+            existingTranscript.setTitleThesis(ut.getTittle());
+
+            // Simpan perubahan
+            transcriptRepo.save(existingTranscript);
+            TranscriptResponse response = new TranscriptResponse(existingTranscript);
+
+            // Kembalikan response sukses
+            return new ApiResponse(MessageContains.DATA_UPDATED, response, true);
+
+        }).orElseGet(() ->
+                // Kalau data tidak ditemukan
+                new ApiResponse(MessageContains.DATA_NOT_FOUND, null, false)
+        );
     }
 
 
@@ -420,4 +447,71 @@ public class TranscriptService {
             }
         }
     }
+
+    public ByteArrayInputStream exportTemplateInputScore(Long curriculumId) throws Exception {
+
+        List<CurriculumDetail> curriculumDetails = curriDetRepo.findByCurriculumId(curriculumId);
+
+        List<Student> students =
+                studentRepo.findByCurriculumId(curriculumId);
+
+        Workbook workbook = new XSSFWorkbook();
+        Sheet sheet = workbook.createSheet("Input Score");
+
+        CellStyle rotateStyle = workbook.createCellStyle();
+        rotateStyle.setRotation((short)90);
+
+        rotateStyle.setAlignment(HorizontalAlignment.CENTER);
+        rotateStyle.setVerticalAlignment(VerticalAlignment.CENTER);
+
+        // ======================
+        // HEADER SUBJECT
+        // ======================
+
+        Row header = sheet.createRow(0);
+        header.createCell(0).setCellValue("NPM");
+
+        int col = 1;
+
+        for (CurriculumDetail cd : curriculumDetails) {
+
+            header.createCell(col).setCellValue(
+                    cd.getSubject().getNameSubject() +
+                            " (" + cd.getSubject().getSubjectNumber() + ")"
+            );
+
+            col++;
+        }
+
+        // ======================
+        // STUDENT ROW
+        // ======================
+
+        int rowIndex = 1;
+
+        for (Student student : students) {
+
+            Row row = sheet.createRow(rowIndex);
+
+            row.createCell(0).setCellValue(student.getStudentNumber());
+
+
+            rowIndex++;
+        }
+
+
+
+        // auto size column
+        for (int i = 0; i <= curriculumDetails.size(); i++) {
+            sheet.autoSizeColumn(i);
+        }
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        workbook.write(out);
+        workbook.close();
+
+        return new ByteArrayInputStream(out.toByteArray());
+    }
+
+
 }

@@ -27,6 +27,7 @@ public class Student {
     private String classStudent;
     private String batch;
     private String year;
+    private String address;
     @JsonFormat(pattern = "dd-MM-yyyy")
     private LocalDate birthDate;
     private Boolean active;

@@ -20,7 +20,7 @@ public class LicenseService {
     }
 
     public ApiResponse createLicense(License licenseRequest){
-        Optional<License> license = licenseRepo.findByNameAndGroupMajor(licenseRequest.getLicenseCode(), licenseRequest.getGroupMajor());
+        Optional<License> license = licenseRepo.findByLicenseCodeAndGroupMajor(licenseRequest.getLicenseCode(), licenseRequest.getGroupMajor());
 
         if (licenseRequest.getLicenseCode() == null || licenseRequest.getLicenseCode().trim().isEmpty()) {
             return new ApiResponse<>(MessageContains.DATA_REQUIRED, null, false);
@@ -46,7 +46,7 @@ public class LicenseService {
             existingLicense.setLicenseCode(request.getLicenseCode());
             existingLicense.setGroupMajor(request.getGroupMajor());
 
-            Optional<License> license = licenseRepo.findByNameAndGroupMajor(request.getLicenseCode(), request.getGroupMajor());
+            Optional<License> license = licenseRepo.findByLicenseCodeAndGroupMajor(request.getLicenseCode(), request.getGroupMajor());
 
             if(license.isPresent()){
                 return new ApiResponse<>(MessageContains.DATA_ALREADY_USED, null, false);

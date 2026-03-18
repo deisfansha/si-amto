@@ -15,6 +15,7 @@ public interface MajorRepository extends JpaRepository <Major, Long> {
     List<Major> findByActive(Boolean active);
     boolean existsByMajorCode(int majorCode);
     Optional<Major> findByNameIgnoreCase(String Name);
+    List<Major> findByGroupMajor(String group);
 
     @Query("""
     SELECT m FROM Major m

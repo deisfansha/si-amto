@@ -54,7 +54,7 @@ public class MajorLicenseService {
             existingLicense.setLicenseCode(request.getLicenseCode());
             existingLicense.setGroupMajor(request.getGroupMajor());
 
-            Optional<License> license = licenseRepo.findByNameAndGroupMajor(request.getLicenseCode(), request.getGroupMajor());
+            Optional<License> license = licenseRepo.findByLicenseCodeAndGroupMajor(request.getLicenseCode(), request.getGroupMajor());
 
             if(license.isPresent()){
                 return new ApiResponse<>(MessageContains.DATA_ALREADY_USED, null, false);
@@ -74,11 +74,11 @@ public class MajorLicenseService {
     }
 
     public ApiResponse softDeleteLicenseById(Long id) {
-        return licenseRepo.findById(id).map(existingLicense -> {
+        return majorLicenseRepo.findById(id).map(existingLicense -> {
             // Update field yang ingin diubah
             existingLicense.setActive(false);
             // Simpan perubahan
-            licenseRepo.save(existingLicense);
+            majorLicenseRepo.save(existingLicense);
 
             // Kembalikan response sukses
             return new ApiResponse(MessageContains.DATA_DELETED, existingLicense, true);

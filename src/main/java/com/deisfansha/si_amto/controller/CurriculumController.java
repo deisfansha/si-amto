@@ -4,13 +4,18 @@ import com.deisfansha.si_amto.ApiResponse;
 import com.deisfansha.si_amto.MessageContains;
 import com.deisfansha.si_amto.dtoRequest.CurriculumRequest;
 import com.deisfansha.si_amto.dtoResponse.CurriculumResponse;
+import com.deisfansha.si_amto.dtoResponse.StudentResponse;
 import com.deisfansha.si_amto.model.Curriculum;
 import com.deisfansha.si_amto.service.CurriculumService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.ByteArrayInputStream;
 import java.util.List;
 
 @RestController
@@ -31,6 +36,18 @@ public class CurriculumController {
             return ResponseEntity.badRequest().body(response);
         }
         return ResponseEntity.ok().body(response);
+    }
+
+    @GetMapping("/major/{id}")
+    public ResponseEntity<ApiResponse<List<CurriculumResponse>>> getCurriculumByMajor(@PathVariable Long id){
+        List<CurriculumResponse> cr = curriculumService.getAllByMajorId(id).stream()
+                .map(CurriculumResponse::new)
+                .toList();
+        if (cr.isEmpty()){
+            return ResponseEntity.badRequest().body(new ApiResponse<>(MessageContains.DATA_NOT_FOUND, null, false));
+        }
+
+        return ResponseEntity.ok(new ApiResponse<>(MessageContains.DATA_FOUND, cr, true));
     }
 
     @GetMapping("/actived/{active}")

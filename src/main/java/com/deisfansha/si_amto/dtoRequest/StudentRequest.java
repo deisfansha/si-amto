@@ -14,6 +14,7 @@ public class StudentRequest {
     private String birthplace;
     private LocalDate birthDate;
     private String classStudent;
+    private String address;
     private Boolean active;
     private Long majorId;
 
@@ -25,6 +26,7 @@ public class StudentRequest {
         this.birthDate = student.getBirthDate();
         this.majorId = student.getMajor().getId();
         this.classStudent = student.getClassStudent();
+        this.address = student.getAddress();
         this.active = student.getActive();
     }
 }

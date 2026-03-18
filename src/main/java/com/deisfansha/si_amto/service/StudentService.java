@@ -6,12 +6,14 @@ import com.deisfansha.si_amto.dtoRequest.AddStudentCurriculum;
 import com.deisfansha.si_amto.dtoRequest.StudentMajorRequest;
 import com.deisfansha.si_amto.dtoRequest.StudentRequest;
 import com.deisfansha.si_amto.dtoResponse.ImportResult;
+import com.deisfansha.si_amto.dtoResponse.StudentResponse;
 import com.deisfansha.si_amto.model.Curriculum;
 import com.deisfansha.si_amto.model.Major;
 import com.deisfansha.si_amto.model.Student;
 import com.deisfansha.si_amto.repository.CurriculumRepository;
 import com.deisfansha.si_amto.repository.MajorRepository;
 import com.deisfansha.si_amto.repository.StudentRepository;
+import com.deisfansha.si_amto.repository.TranscriptRepository;
 import jakarta.transaction.Transactional;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -34,7 +36,8 @@ public class StudentService {
     private MajorRepository majorRepository;
     @Autowired
     private CurriculumRepository curriculumRepo;
-    private Curriculum curriculum;
+    @Autowired
+    private TranscriptRepository transcriptRepository;
 
     public List<Student> getAllStudent() {
         return studentRepo.findAll();
@@ -48,8 +51,20 @@ public class StudentService {
         return studentRepo.findByActive(active);
     }
 
-    public  List<Student> getStudentByBatchReguler(){
-        return studentRepo.findByBatch("Pagi");
+    public  List<Student> getStudentByClassReguler(String cs){
+        return studentRepo.findByClassStudent(cs);
+    }
+
+    public  List<Student> getStudentByCurriculum(Long curriculumId){
+        return studentRepo.findByCurriculumId(curriculumId);
+    }
+
+    public  List<Student> getStudentByMajor(Long majorId){
+        return studentRepo.findByMajorId(majorId);
+    }
+
+    public  List<Student> getStudentByCurriculumNull(){
+        return studentRepo.findByCurriculumIsNull();
     }
 
     public ApiResponse createStudent(StudentRequest studentRequest) {
@@ -76,12 +91,14 @@ public class StudentService {
         student.setBirthplace(studentRequest.getBirthplace());
         student.setBatch(batch);
         student.setClassStudent(studentRequest.getClassStudent());
+        student.setAddress(studentRequest.getAddress());
         student.setMajor(major);
         student.setActive(true); // auto true
 
-        Student saved = studentRepo.save(student);
+        studentRepo.save(student);
+        StudentResponse sr = new StudentResponse(student);
 
-        return new ApiResponse(MessageContains.DATA_SUCCESSFULLY_SAVED, saved, true);
+        return new ApiResponse(MessageContains.DATA_SUCCESSFULLY_SAVED, sr, true);
     }
 
     public boolean existByNumberStudent(String numberStudent) {
@@ -90,9 +107,13 @@ public class StudentService {
 
     public ApiResponse deleteStudentById(Long id) {
         Optional<Student> existingStudent = studentRepo.findById(id);
+        boolean existStudent = transcriptRepository.existsByStudentIdAndActiveTrue(id);
 
         if (existingStudent.isEmpty()) {
             return new ApiResponse<>(MessageContains.DATA_NOT_FOUND, null, false);
+        }
+        if (existStudent == true){
+            return new ApiResponse<>("Transcript Already Exist", null, false);
         }
         studentRepo.deleteById(id);
         return new ApiResponse<>(MessageContains.DATA_DELETED, existingStudent, false);
@@ -106,19 +127,20 @@ public class StudentService {
             existingStudent.setBirthDate(updateStudent.getBirthDate());
             existingStudent.setMajor(updateStudent.getMajor());
             existingStudent.setClassStudent(updateStudent.getClassStudent());
+            existingStudent.setAddress(updateStudent.getAddress());
             existingStudent.setBirthplace(updateStudent.getBirthplace());
 
             // Simpan perubahan
             studentRepo.save(existingStudent);
+            StudentResponse sr = new StudentResponse(existingStudent);
 
             // Kembalikan response sukses
-            return new ApiResponse(MessageContains.DATA_UPDATED, existingStudent, true);
+            return new ApiResponse(MessageContains.DATA_UPDATED, sr, true);
 
         }).orElseGet(() ->
                 // Kalau data tidak ditemukan
                 new ApiResponse(MessageContains.DATA_NOT_FOUND, null, false)
         );
-
     }
 
     public ApiResponse updatedStudentCodeMajor(Long id, StudentMajorRequest smRequest) {
@@ -157,9 +179,10 @@ public class StudentService {
             existingStudent.setActive(false);
             // Simpan perubahan
             studentRepo.save(existingStudent);
+            StudentResponse sr = new StudentResponse(existingStudent);
 
             // Kembalikan response sukses
-            return new ApiResponse(MessageContains.DATA_DELETED, existingStudent, true);
+            return new ApiResponse(MessageContains.DATA_DELETED, sr, true);
 
         }).orElseGet(() ->
                 // Kalau data tidak ditemukan
@@ -188,6 +211,15 @@ public class StudentService {
                       String studentClass = row.getCell(9).getStringCellValue().trim();
                       String birthdata = row.getCell(27).getStringCellValue().trim();
                       String majorName = row.getCell(3).getStringCellValue();
+                      String classStudent = row.getCell(9).getStringCellValue();
+
+                      // address
+                      String  street = row.getCell(16).getStringCellValue();
+                      String dusun = row.getCell(17).getStringCellValue();
+                      String kel = row.getCell(20).getStringCellValue();
+                      String kec = row.getCell(24).getStringCellValue();
+                      String kab = row.getCell(23).getStringCellValue();
+                      String prov = row.getCell(22).getStringCellValue();
 
                       //Split data tanggal lahir
                       String[] split = birthdata.split(",");
@@ -218,6 +250,8 @@ public class StudentService {
                       s.setBirthplace(birthPlace);
                       s.setBirthDate(birthdate);
                       s.setBatch(batch);
+                      s.setClassStudent(classStudent);
+                      s.setAddress(street+" "+dusun+", "+kel+", "+kec+", "+kab+", "+prov);
                       s.setMajor(major);
                       s.setActive(true);
 
@@ -237,6 +271,7 @@ public class StudentService {
         result.setFailedData(failedNumber);
         return new ApiResponse("Import finished", result, true);
     }
+
     @Transactional
     public void batchAssignStudents(Long curriculumId, AddStudentCurriculum req){
 

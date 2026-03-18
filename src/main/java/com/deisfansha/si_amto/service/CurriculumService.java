@@ -3,13 +3,21 @@ package com.deisfansha.si_amto.service;
 import com.deisfansha.si_amto.ApiResponse;
 import com.deisfansha.si_amto.MessageContains;
 import com.deisfansha.si_amto.dtoRequest.CurriculumRequest;
-import com.deisfansha.si_amto.model.Curriculum;
-import com.deisfansha.si_amto.model.Major;
+import com.deisfansha.si_amto.dtoResponse.CurriculumResponse;
+import com.deisfansha.si_amto.model.*;
+import com.deisfansha.si_amto.repository.CurriculumDetRepository;
 import com.deisfansha.si_amto.repository.CurriculumRepository;
 import com.deisfansha.si_amto.repository.MajorRepository;
+import com.deisfansha.si_amto.repository.StudentRepository;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,6 +27,10 @@ public class CurriculumService {
     private CurriculumRepository curriculumRepo;
     @Autowired
     private MajorRepository majorRepo;
+    @Autowired
+    private CurriculumDetRepository curriDetRepo;
+    @Autowired
+    private StudentRepository studentRepo;
 
     public List<Curriculum> getAllCurriculum() {
         return curriculumRepo.findAll();
@@ -33,6 +45,12 @@ public class CurriculumService {
     public List<Curriculum> getAllCurriculumByTrue(Boolean active) {
         return curriculumRepo.findByActive(active);
     }
+
+    public List<Curriculum> getAllByMajorId(Long majorId) {
+        return curriculumRepo.findByMajorId(majorId);
+    }
+
+
 
     public ApiResponse saveCurriculum(CurriculumRequest curriculumRequest) {
         // =========================
@@ -70,19 +88,23 @@ public class CurriculumService {
 
         Curriculum saved = curriculumRepo.save(curriculum);
 
-        return new ApiResponse(MessageContains.DATA_SUCCESSFULLY_SAVED, saved, true);
-    }
+        CurriculumResponse response = new CurriculumResponse(saved);
 
-    public boolean existByName(String name) {
-        return curriculumRepo.findByName(name).isPresent();
+        return new ApiResponse(MessageContains.DATA_SUCCESSFULLY_SAVED, response, true);
     }
 
     public ApiResponse deleteCurriculumById(Long id) {
         Optional<Curriculum> existingCurriculum = curriculumRepo.findById(id);
+        boolean detailCurriculum = curriDetRepo.existsByCurriculumId(id);
 
         if (existingCurriculum.isEmpty()) {
             return new ApiResponse<>(MessageContains.DATA_NOT_FOUND, null, false);
         }
+
+        if (detailCurriculum == true){
+            return new ApiResponse<>("Detail Curriculum Is Already Exist", null, false);
+        }
+
         curriculumRepo.deleteById(id);
         return new ApiResponse<>(MessageContains.DATA_DELETED, existingCurriculum, false);
     }

@@ -40,9 +40,46 @@ public class StudentController {
         return ResponseEntity.ok(new ApiResponse<>(MessageContains.DATA_FOUND, student, true));
     }
 
-    @GetMapping("/reguler")
-    public ResponseEntity<ApiResponse<List<StudentResponse>>> getAllStudentByBatchReguler(){
-        List<StudentResponse> sr = studentService.getStudentByBatchReguler().stream()
+    @GetMapping("/curriculum/{id}")
+    public ResponseEntity<ApiResponse<List<StudentResponse>>> getAllStudentByCurriculum(@PathVariable Long id){
+        List<StudentResponse> student = studentService.getStudentByCurriculum(id).stream()
+                .map(StudentResponse::new)
+                .toList();;
+
+        if (student.isEmpty()){
+            return ResponseEntity.ok(new ApiResponse<>(MessageContains.DATA_NOT_FOUND, null, true));
+        }
+        return ResponseEntity.ok(new ApiResponse<>(MessageContains.DATA_FOUND, student, true));
+    }
+
+    @GetMapping("/major/{id}")
+    public ResponseEntity<ApiResponse<List<StudentResponse>>> getAllStudentByMajor(@PathVariable Long id){
+        List<StudentResponse> student = studentService.getStudentByMajor(id).stream()
+                .map(StudentResponse::new)
+                .toList();;
+
+        if (student.isEmpty()){
+            return ResponseEntity.ok(new ApiResponse<>(MessageContains.DATA_NOT_FOUND, null, true));
+        }
+        return ResponseEntity.ok(new ApiResponse<>(MessageContains.DATA_FOUND, student, true));
+    }
+
+    @GetMapping("/cs/{cs}")
+    public ResponseEntity<ApiResponse<List<StudentResponse>>> getAllStudentByBatchReguler(@PathVariable String cs){
+        List<StudentResponse> sr = studentService.getStudentByClassReguler(cs).stream()
+                .map(StudentResponse::new)
+                .toList();
+        if (sr.isEmpty()){
+            return ResponseEntity.badRequest().body(new ApiResponse<>(MessageContains.DATA_NOT_FOUND, null, false));
+        }
+
+        return ResponseEntity.ok(new ApiResponse<>(MessageContains.DATA_FOUND, sr, true));
+
+    }
+
+    @GetMapping("/curriculum/null")
+    public ResponseEntity<ApiResponse<List<StudentResponse>>> getAllStudentByNullCurriculum(){
+        List<StudentResponse> sr = studentService.getStudentByCurriculumNull().stream()
                 .map(StudentResponse::new)
                 .toList();
         if (sr.isEmpty()){

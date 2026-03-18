@@ -11,7 +11,6 @@ import java.util.Optional;
 public interface LicenseRepository extends JpaRepository<License, Long> {
     Optional<License> findById(Long id);
     List<License> findByActive(boolean active);
-    Optional<License> findByNameAndGroupMajor(String name, String GroupMajor);
+    Optional<License> findByLicenseCodeAndGroupMajor(String name, String GroupMajor);
 
-    boolean existByName();
 }

@@ -14,6 +14,8 @@ public class StudentResponse {
     private String birthplace;
     private LocalDate birthDate;
     private String majorName;
+    private String classStudent;
+    private String address;
     private String curriculumName;
 
     public StudentResponse(Student student) {
@@ -22,6 +24,8 @@ public class StudentResponse {
         this.name = student.getName();
         this.birthplace = student.getBirthplace();
         this.birthDate = student.getBirthDate();
+        this.classStudent = student.getClassStudent();
+        this.address = student.getAddress();
         this.majorName = student.getMajor().getName();
         this.curriculumName = student.getCurriculum().getName();
     }

@@ -13,13 +13,15 @@ import java.util.Optional;
 public interface StudentRepository extends JpaRepository<Student, Long>{
 
     List<Student> findByActive(Boolean Active);
-    List<Student> findByBatch(String batch);
+    List<Student> findByClassStudent(String cs);
+    List<Student> findByCurriculumId(Long curriculumId);
+    List<Student> findByMajorId(Long majorId);
+    List<Student> findByCurriculumIsNull();
 
     Optional<Student> findByStudentNumber(String studentNumber);
 
     boolean existsByStudentNumber(String studentNumber);
-    boolean existsByStudentNumberAndIdNot(String studentNumber, Long id);
-    boolean existsByCurriculumId(Long Id);
+    boolean existsByMajorId(Long majorId);
 
     @Query("""
     SELECT s FROM Student s

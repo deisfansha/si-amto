@@ -3,6 +3,7 @@ package com.deisfansha.si_amto.controller;
 import com.deisfansha.si_amto.ApiResponse;
 import com.deisfansha.si_amto.MessageContains;
 import com.deisfansha.si_amto.dtoResponse.MajorResponse;
+import com.deisfansha.si_amto.dtoResponse.StudentResponse;
 import com.deisfansha.si_amto.model.Major;
 import com.deisfansha.si_amto.service.MajorService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +30,16 @@ public class MajorController {
     @GetMapping("/actived/{active}")
     public ResponseEntity<ApiResponse<List<Major>>> getAllMajorByTrue(@PathVariable Boolean active){
         List<Major> major = majorService.getAllMajorByTrue(active);
+        if (major.isEmpty()){
+            return ResponseEntity.ok(new ApiResponse<>(MessageContains.DATA_NOT_FOUND, null, true));
+        }
+        return ResponseEntity.ok(new ApiResponse<>(MessageContains.DATA_FOUND, major, true));
+    }
+
+    @GetMapping("/group_major/{group}")
+    public ResponseEntity<ApiResponse<List<Major>>> getAllStudentByMajor(@PathVariable String group){
+        List<Major> major = majorService.getMajorByGroup(group);
+
         if (major.isEmpty()){
             return ResponseEntity.ok(new ApiResponse<>(MessageContains.DATA_NOT_FOUND, null, true));
         }

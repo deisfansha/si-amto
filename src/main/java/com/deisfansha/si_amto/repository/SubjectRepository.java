@@ -12,8 +12,10 @@ public interface SubjectRepository extends JpaRepository<Subject, Long>{
 
     List<Subject> findByActive(Boolean active);
     List<Subject> findByMajorSubjectAndActive(String major, Boolean active);
-
+    Optional<Subject> findByNameSubject(String subjectName);
     Optional<Subject> findBySubjectNumber(String subjectNumber);
 
     boolean existsBySubjectNumber(String subjectNumber);
+
+
 }

@@ -11,8 +11,7 @@ import java.util.Optional;
 public interface CurriculumRepository extends JpaRepository<Curriculum, Long>{
 
     List<Curriculum> findByActive(Boolean Active);
-
-    Optional<Curriculum> findByName(String name);
+    List<Curriculum> findByMajorId(Long majorId);
 
     boolean existsByName(String name);
 }

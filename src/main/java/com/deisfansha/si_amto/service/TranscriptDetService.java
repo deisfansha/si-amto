@@ -3,16 +3,25 @@ package com.deisfansha.si_amto.service;
 import com.deisfansha.si_amto.ApiResponse;
 import com.deisfansha.si_amto.dtoRequest.InputScore;
 import com.deisfansha.si_amto.dtoRequest.ScoreBatchRequest;
+import com.deisfansha.si_amto.model.Student;
 import com.deisfansha.si_amto.model.Subject;
 import com.deisfansha.si_amto.model.Transcript;
 import com.deisfansha.si_amto.model.TranscriptDetail;
 import com.deisfansha.si_amto.repository.*;
 import jakarta.transaction.Transactional;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class TranscriptDetService {
@@ -26,6 +35,10 @@ public class TranscriptDetService {
     private StudentRepository studentRepo;
     @Autowired
     private CurriculumDetRepository curriDetRepo;
+
+    public List<TranscriptDetail> getTranscriptDetById(Long id){
+        return transcriptDetRepo.findByTranscriptId(id);
+    }
 
     @Transactional
     public ApiResponse inputScoreBatch(Long transcriptId, ScoreBatchRequest request){
@@ -140,5 +153,90 @@ public class TranscriptDetService {
         transcript.setGpa(gpa);
 
         transcriptRepo.save(transcript);
+    }
+
+    @Transactional
+    public ApiResponse importScore(MultipartFile file, Long curriculumId){
+
+        try {
+
+            Workbook workbook = new XSSFWorkbook(file.getInputStream());
+            Sheet sheet = workbook.getSheetAt(0);
+
+            Row headerRow = sheet.getRow(0);
+
+            // ======================
+            // AMBIL SUBJECT DARI HEADER
+            // ======================
+
+            Map<Integer, Subject> subjectMap = new HashMap<>();
+
+            for(int col = 1; col < headerRow.getLastCellNum(); col++){
+
+                String subjectName = headerRow.getCell(col).getStringCellValue();
+
+                Subject subject = subjectRepo.findByNameSubject(subjectName)
+                        .orElseThrow(() -> new RuntimeException("Subject not found: " + subjectName));
+
+                subjectMap.put(col, subject);
+            }
+
+            // ======================
+            // LOOP STUDENT
+            // ======================
+
+            for(int rowIndex = 1; rowIndex <= sheet.getLastRowNum(); rowIndex++){
+
+                Row row = sheet.getRow(rowIndex);
+
+                if(row == null) continue;
+
+                String npm = row.getCell(0).getStringCellValue();
+
+                Student student = studentRepo.findByStudentNumber(npm)
+                        .orElseThrow(() -> new RuntimeException("Student not found: " + npm));
+
+                Transcript transcript = transcriptRepo.findByStudentId(student.getId())
+                        .orElseThrow(() -> new RuntimeException("Transcript not found"));
+
+                // ======================
+                // LOOP SUBJECT SCORE
+                // ======================
+
+                for(int col = 1; col < headerRow.getLastCellNum(); col++){
+
+                    Cell cell = row.getCell(col);
+
+                    if(cell == null) continue;
+
+                    Double score = cell.getNumericCellValue();
+
+                    Subject subject = subjectMap.get(col);
+                    TranscriptDetail detail =
+                            transcriptDetRepo
+                                    .findByTranscriptIdAndSubjectId(
+                                            transcript.getId(),
+                                            subject.getId()
+                                    )
+                                    .orElse(new TranscriptDetail());
+                    String letter = convertScoreToGrade(score);
+                    detail.setTranscript(transcript);
+                    detail.setSubject(subject);
+                    detail.setScore(score);
+                    detail.setGrade_letter(letter);
+                    detail.setGrade_point(convertGradeToPoint(letter));
+
+                    transcriptDetRepo.save(detail);
+                }
+            }
+
+            workbook.close();
+
+            return new ApiResponse("Import score success", null, true);
+
+        }catch(Exception e){
+
+            return new ApiResponse(e.getMessage(), null, false);
+        }
     }
 }

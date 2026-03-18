@@ -4,6 +4,7 @@ import com.deisfansha.si_amto.ApiResponse;
 import com.deisfansha.si_amto.MessageContains;
 import com.deisfansha.si_amto.model.Major;
 import com.deisfansha.si_amto.repository.MajorRepository;
+import com.deisfansha.si_amto.repository.StudentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +15,8 @@ import java.util.Optional;
 public class MajorService {
     @Autowired
     private MajorRepository majorRepo;
+    @Autowired
+    private StudentRepository studentRepo;
 
     public List<Major> getAllMajor(){
         return majorRepo.findAll();
@@ -24,6 +27,10 @@ public class MajorService {
                 .map(major -> new ApiResponse(MessageContains.DATA_FOUND, major, true))
                 .orElse(new ApiResponse(MessageContains.DATA_NOT_FOUND, null, false));
 
+    }
+
+    public List<Major> getMajorByGroup(String group){
+        return majorRepo.findByGroupMajor(group);
     }
 
     public List<Major> getAllMajorByTrue(Boolean active) {
@@ -54,10 +61,15 @@ public class MajorService {
 
     public ApiResponse deletemajorById(Long id) {
         Optional<Major> existingMajor = majorRepo.findById(id);
+        boolean existsMajor = studentRepo.existsByMajorId(id);
 
         if (existingMajor.isEmpty()) {
             return new ApiResponse<>(MessageContains.DATA_NOT_FOUND, null, false);
         }
+        if (existsMajor == true){
+            return new ApiResponse<>("Major Already Exists In Student", null, false);
+        }
+
         majorRepo.deleteById(id);
         return new ApiResponse<>(MessageContains.DATA_DELETED, existingMajor, false);
     }

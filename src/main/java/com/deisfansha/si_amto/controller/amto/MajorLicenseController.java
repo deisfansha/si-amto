@@ -30,10 +30,19 @@ public class MajorLicenseController {
     }
 
     @PutMapping("/batch/{majorId}")
-    public ResponseEntity<ApiResponse<?>> batchAssignStudents(@PathVariable Long curriculumId, @RequestBody MajorLicenseRequest req){
-        mlService.batchCreateMajorLicense(curriculumId,req);
+    public ResponseEntity<ApiResponse<?>> batchAssignStudents(@PathVariable Long majorId, @RequestBody MajorLicenseRequest req){
+        mlService.batchCreateMajorLicense(majorId,req);
         return ResponseEntity.ok(
                 new ApiResponse<>("License successfully assigned to Major", null, true)
         );
+    }
+
+    @DeleteMapping("/soft/{id}")
+    public  ResponseEntity<ApiResponse<?>> softDeleteMajorLicense(@PathVariable Long id){
+        ApiResponse response = mlService.softDeleteLicenseById(id);
+        if (!response.isSuccess()){
+            return ResponseEntity.badRequest().body(response);
+        }
+        return ResponseEntity.ok(response);
     }
 }
